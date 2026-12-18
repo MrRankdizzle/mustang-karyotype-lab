@@ -1148,7 +1148,7 @@ body.docked .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 .kb-k{flex:1 1 0;max-width:44px;min-width:0;height:46px;border-radius:8px;border:0;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:700 1rem/1 var(--font-body);cursor:pointer;display:grid;place-items:center;padding:0}
 .kb-k.wide{max-width:72px;flex:1.6 1 0;font-size:.78rem}
 .kb-k .ic{width:20px;height:20px}
-.kb-k.ok{background:#1F7F4C;color:#fff;box-shadow:none}.kb-k.near{background:#C9A227;color:#1d1400;box-shadow:none}.kb-k.no{background:#7D8B97;color:#fff;box-shadow:none;opacity:.7}
+.kb-k.ok{background:#1F7F4C;color:#fff;box-shadow:none}.kb-k.near{background:#C9A227;color:#1d1400;box-shadow:none}.kb-k.no{background:#7D8B97;color:#fff;box-shadow:none;opacity:.7;text-decoration:line-through 2px}
 @media (max-width:420px){.kb-r{gap:4px}.kb-k{height:42px;font-size:.92rem}}
 /* wordle */
 .wdl{display:grid;gap:14px;justify-items:stretch}
@@ -1174,6 +1174,7 @@ body.docked .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 .tt-life{display:flex;gap:4px;align-items:center}.tt-life i{width:14px;height:8px;border-radius:4px;background:var(--lightbox-line)}.tt-life i.on{background:#E3B455}.tt-life .mono{margin-left:6px;color:var(--lightbox-ink)}
 .tt-main{display:grid;gap:14px;min-width:0}
 .tt-word{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tt-miss{margin:0;text-align:center;font-size:.95rem;color:var(--muted)}.tt-miss b{display:inline-block;min-width:1.6em;padding:1px 6px;margin:0 2px;border-radius:6px;background:var(--surface-2,rgba(125,139,151,.18));color:var(--ink);font-family:var(--font-mono);text-decoration:line-through 2px}
 .tt-l{width:clamp(26px,7vw,38px);height:clamp(34px,9vw,46px);border-bottom:3px solid var(--ink);display:grid;place-items:center;font:800 clamp(1.1rem,4.5vw,1.6rem)/1 var(--font-display)}
 .tt-l.on{color:var(--good);animation:pop .25s}
 .tt-sp{width:14px}
@@ -1379,6 +1380,8 @@ kbd{font:600 .78rem var(--font-mono);border:1px solid var(--line);border-bottom-
 .set-sw[aria-checked="true"] .sw-track::after{transform:translateX(22px)}
 .set-sw:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:8px}
 .set-links{display:grid;gap:4px}
+.teach{display:grid;gap:8px}.teach-f{display:flex;gap:8px;flex-wrap:wrap}.teach-in{flex:1 1 9rem;min-width:0;font:600 1rem/1.2 var(--font-body);padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.teach-msg{margin:0;color:var(--bad,#B3261E);min-height:1em}.teach-acts{display:grid;gap:8px}.teach-acts .btn{justify-content:flex-start;text-align:left}.teach-acts .ic{width:18px;height:18px}
 .set-links .toc-link{display:flex;align-items:center;gap:8px}.set-links .ic{width:18px;height:18px}
 
 /* ---------- reading ruler: a soft band that follows the pointer or finger ---------- */
@@ -2031,7 +2034,7 @@ let PAGE=null;
 /* a task belongs to the lesson section (and activity box) that holds el */
 function task(el){const pg=PAGE;if(!pg)return ()=>{};const id=pg.n++;const sec=el&&el.closest?el.closest('.ls'):null;const box=el&&el.closest?el.closest('.act'):null;const si=sec?+sec.dataset.i:0;
   pg.pending.add(id);pg.sec[id]=si;pg.box[id]=box;pg.tot[si]=(pg.tot[si]||0)+1;let fired=false;
-  return ()=>{if(fired||PAGE!==pg)return;fired=true;pg.pending.delete(id);
+  return pg.fire[id]=()=>{if(fired||PAGE!==pg)return;fired=true;pg.pending.delete(id);
     if(box&&![...pg.pending].some(j=>pg.box[j]===box)){box.classList.add('done');const st=$('.act-st',box);if(st)st.innerHTML=IC.check+' Done';const sec=box.closest('.ls');if(sec){const acts=$$('.act',sec),nx=acts[acts.indexOf(box)+1];if(nx&&nx.hidden)revealAct(nx)}}
     pg.update()}}
 /* an activity box: makes it obvious what the student does next */
@@ -2103,14 +2106,37 @@ function openSettings(){
     <button class="toc-link" data-toc type="button">${IC.list}<span>Contents</span></button>
     <button class="toc-link" data-go="report" type="button">${IC.award}<span>Credential report</span></button>
     <button class="toc-link toc-restart" data-restart type="button">${IC.restart}<span>Start over from the beginning</span></button></div>
-    <p class="small muted">Settings stay on this device, even if you start over.</p></section>`:''}</div>`;
+    <p class="small muted">Settings stay on this device, even if you start over.</p></section>
+   <section class="set-sec" aria-labelledby="setTeach"><h3 id="setTeach">Teacher tools</h3><div class="teach" id="teach"></div></section>`:''}</div>`;
   openDrawer('Settings',body,(m,close)=>{
     $$('.set-seg input',m).forEach(r=>r.onchange=()=>{const k=r.name.slice(4);if(k==='motion'){if((r.value==='reduce')!==reduced)setMotion(r.value==='reduce')}else setSetting(k,r.value)});
     $$('[data-sw]',m).forEach(b=>b.onclick=()=>{const k=b.dataset.sw,on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);setSetting(k,k==='bg'?(on?'on':'off'):(on?'on':'off'))});
     $$('[data-go]',m).forEach(b=>b.onclick=()=>{close(false);go(b.dataset.go)});
     $$('[data-toc]',m).forEach(b=>b.onclick=()=>{close(false);openContents()});
     $$('[data-restart]',m).forEach(b=>b.onclick=()=>{close(false);confirmRestart()});
+    const tb=$('#teach',m);if(tb)teacherPanel(tb,close);
   });
+}
+/* Teacher tools: a teacher code (only its SHA-256 hash is stored here) unlocks a way past a stuck lesson part or
+   Prove It item. Every use is logged in S.teacher and printed on the credential report. */
+const TEACH_HASH='62ae7f12aad18fd23f4a18bb0330a6b4525e1563719b21f0cf30002bbc687e85';
+let teachOK=false;
+async function teachCheck(code){const t=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!t)return false;
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===TEACH_HASH}catch(e){return false}}
+function teachLog(what){S.teacher=S.teacher||[];S.teacher.push({when:Date.now(),what});save()}
+function teacherPanel(tb,close){
+  if(!teachOK){tb.innerHTML=`<p class="small muted">For your teacher. If something in the lab won’t let you move on, ask your teacher to enter the code here.</p><form class="teach-f" id="teachF" autocomplete="off"><label class="sr" for="teachCode">Teacher code</label><input id="teachCode" type="password" class="teach-in" placeholder="Teacher code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm" type="submit">Unlock</button></form><p class="small teach-msg" aria-live="polite"></p>`;
+    $('#teachF',tb).onsubmit=async e=>{e.preventDefault();const ok=await teachCheck($('#teachCode',tb).value);if(ok){teachOK=true;teacherPanel(tb,close)}else{const mm=$('.teach-msg',tb);mm.textContent='That code didn’t match.';$('#teachCode',tb).select()}};return}
+  const pg=PAGE,inProve=view.name==='prove'&&P&&P.results.length<P.items.length;
+  const left=pg?pg.left(pg.cur):0;
+  let html=`<p class="small muted">Unlocked until this page is reloaded. Each action below is noted on the student’s credential report.</p><div class="teach-acts">`;
+  if(view.name==='learn'&&pg)html+=`<button type="button" class="btn sm" data-t="part" ${left?'':'disabled'}>${IC.check}<span>Complete this lesson part (Part ${pg.cur+1})</span></button>${left?'':`<p class="small muted">Part ${pg.cur+1} is already complete. Use Continue to move on.</p>`}`;
+  if(inProve)html+=`<button type="button" class="btn sm" data-t="excuse">${IC.check}<span>Excuse Prove It item ${P.results.length+1} of ${P.items.length}</span></button><p class="small muted">An excused item is left out of the score: no points earned and none lost.</p>`;
+  if(!(view.name==='learn'&&pg)&&!inProve)html+=`<p class="small">Open the lesson part or the Prove It item where the student is stuck, then open this menu again.</p>`;
+  tb.innerHTML=html+`</div>`;
+  const pb=$('[data-t="part"]',tb);if(pb)pb.onclick=()=>{if(PAGE!==pg)return;const c=pg.cur;[...pg.pending].filter(j=>pg.sec[j]===c).forEach(j=>pg.fire[j]&&pg.fire[j]());teachLog(`Level ${pg.lv} · Lesson ${pg.step+1} (${LEARN[pg.lv][pg.step].title}) · Part ${c+1}: completed by teacher`);close(false)};
+  const eb=$('[data-t="excuse"]',tb);if(eb)eb.onclick=()=>{if(!P)return;const i=P.results.length;if(i!==P.i){close(false);render();return}
+    const it=P.items[i];P.results.push({ok:true,miss:null,detail:{pts:0,max:0,excused:true}});teachLog(`Level ${P.lv} · Prove It item ${i+1}${it&&it.type?` (${(QTAG[it.type]||[])[1]||it.type})`:''}: excused by teacher`);save();close(false);render();scrollTo(0,0)};
 }
 /* ---------- My Notes: entries unlock as each lesson part is completed ---------- */
 function partsNoteFig(){
@@ -3489,7 +3515,7 @@ SCREENS.learn=(app,{lv,step=0,sec=0})=>{
   secs.forEach((s,i)=>{s.dataset.i=i;s.hidden=true});
   const nx=$('#next',app),bk=$('#back',app),gh=$('#gateHint',app),bar=$('#secbar',app),last=secs.length-1,doneSec=new Set();
   document.body.classList.add('docked');onCleanup(()=>document.body.classList.remove('docked'));
-  PAGE={n:0,pending:new Set(),sec:{},box:{},tot:{},cur:0,max:review?last:0,
+  PAGE={n:0,pending:new Set(),sec:{},box:{},tot:{},fire:{},cur:0,max:review?last:0,lv,step,
     left(i){return [...this.pending].filter(j=>this.sec[j]===i).length},
     update(){if(PAGE!==this)return;const c=this.cur,left=this.left(c),tot=this.tot[c]||0;
       if(!left&&!doneSec.has(c)){doneSec.add(c);const k=secs[c].dataset.note;if(k&&noteUnlock(k))noteToast(k);if(!review&&tot){nx.classList.add('ready');if(!reduced)nx.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:500})}}
@@ -3572,6 +3598,7 @@ function reportText(){
     `Hints counted: ${hintsCounted()} of ${HINT_MAX} (0–2 keeps Level 3, 3–4 caps at Level 2, 5–6 caps at Level 1)`,`Active lab time: ${fmtTime(actT('total'))} (arcade practice: ${fmtTime(actT('arcade'))})`,`Generated: ${new Date().toLocaleString()}`,''];
   [1,2,3].forEach(l=>{const L=S.lv[l],b=bestAtt(l);lines.push(`Level ${l} ${LVINFO[l].badge}: ${b?`complete · best ${b.score}/${b.total} points (${pctOf(b)}%)${b.est?' (estimated)':''}`:L.started?'in progress':'not started'} · finished ${L.attempts.length} of ${L.started} started · hints: ${b?lvHints(l):'—'} · notes/lesson peeks during Prove It: ${S.manual[l]} · active time: lesson ${actFmt(actT('l'+l+'learn'))}, Prove It ${actFmt(actT('l'+l+'prove'))}`)});
   const l3=bestAtt(3);if(l3&&l3.caseLog){lines.push('','Case log (best Level 3 round):');l3.caseLog.forEach(c=>lines.push(`  ${c.id} ${c.notation} → answered ${c.chosen} (${c.solved?'solved':'not solved'}${c.pts!=null?`, ${c.pts}/${c.max} points`:''}, ${c.mistakes} mismatched placement${c.mistakes===1?'':'s'})`));lines.push(`  Lab order ${l3.createCond}: ${l3.createTries} submission${l3.createTries===1?'':'s'}${l3.createPts!=null?`, ${l3.createPts}/4 points`:''}`)}
+  if((S.teacher||[]).length){lines.push('','Teacher overrides:');S.teacher.forEach(t=>lines.push(`  ${t.what} · ${new Date(t.when).toLocaleString()}`))}
   return lines.join('\n');
 }
 /* lab ID photo: a webcam snapshot (or a photo file) for the credential report. It stays in this browser with the
@@ -3682,6 +3709,7 @@ async function reportCanvas(){
        [{t:'Lab order',f:'m',sz:11.5},{t:`Built ${l3.createCond}`,span:2},{t:`${l3.createTries} submission${l3.createTries===1?'':'s'}`},{t:l3.createPts!=null?`${l3.createPts}/4`:'—',f:'m',sz:11.5},{t:'—',f:'m',sz:11.5}]])}
   const hc=hintsCounted();head('Hints');
   y=para(`${hc} of ${HINT_MAX} hints count toward this report (the hints from each level’s best round). ${hc<=2?'That keeps Level 3 within reach.':hc<=4?'That caps the final level at Level 2.':'That caps the final level at Level 1.'}${F.done&&F.byScore>e?` Without the hint cap, the score would show Level ${F.byScore}.`:''}`,M,y+12,W-2*M,{sz:13.5,lh:20});
+  if((S.teacher||[]).length){head('Teacher overrides');S.teacher.forEach(t=>{y+=21;c.fillStyle=PAPER.ink;c.beginPath();c.arc(M+5,y-4.5,2.2,0,6.2832);c.fill();text(`${t.what} · ${new Date(t.when).toLocaleString()}`,M+16,y,{sz:13.5})})}
   head('Where I struggled (most recent rounds)');
   if(struggles.length)struggles.forEach(t=>{y+=21;c.fillStyle=PAPER.ink;c.beginPath();c.arc(M+5,y-4.5,2.2,0,6.2832);c.fill();text(t,M+16,y,{sz:13.5})});else{y+=21;text('Nothing missed in the most recent rounds.',M,y,{sz:13.5,col:PAPER.muted})}
   // Marty's signature
@@ -3737,6 +3765,7 @@ SCREENS.report=app=>{
   ${est?`<p class="small muted">est. = a Level 3 round from before points scoring, estimated as 6 points per solved case plus 4 for a lab order built in 2 tries or fewer.</p>`:''}
   ${l3&&l3.caseLog?`<div class="card"><h3>Case log (best Level 3 round)</h3><div class="tbl-wrap" style="margin-top:10px"><table><tr><th>Patient</th><th>Karyotype</th><th>Student diagnosis</th><th>Result</th><th>Points</th><th>Mismatched placements (no points lost)</th></tr>${l3.caseLog.map(c=>`<tr><td class="mono">${c.id}</td><td class="mono">${c.notation}</td><td>${esc(c.chosen)}</td><td>${c.solved?'<span class="ok-t">Solved</span>':'<span class="no-t">Not solved</span>'}</td><td class="mono">${c.pts!=null?`${c.pts}/${c.max}`:'—'}</td><td class="mono">${c.mistakes}</td></tr>`).join('')}<tr><td class="mono">Lab order</td><td colspan="2">Built ${esc(l3.createCond)}</td><td>${l3.createTries} submission${l3.createTries===1?'':'s'}</td><td class="mono">${l3.createPts!=null?`${l3.createPts}/4`:'—'}</td><td class="mono">—</td></tr></table></div></div>`:''}
   <div class="card hintcard"><h3>Hints</h3><p>${hintsCounted()} of ${HINT_MAX} hints count toward this report (the hints from each level’s best round). ${hintsCounted()<=2?'That keeps Level 3 within reach.':hintsCounted()<=4?'That caps the final level at Level 2.':'That caps the final level at Level 1.'}${F.done&&F.byScore>e?` Without the hint cap, the score would show Level ${F.byScore}.`:''}</p></div>
+  ${(S.teacher||[]).length?`<div class="card"><h3>Teacher overrides</h3><p class="small muted" style="margin-top:4px">Your teacher used the teacher code to move you past these spots.</p><ul class="misslist" style="margin-top:8px">${S.teacher.map(t=>`<li>${esc(t.what)} <span class="muted">· ${esc(new Date(t.when).toLocaleString())}</span></li>`).join('')}</ul></div>`:''}
   <div class="card"><h3>Where I struggled (most recent rounds)</h3>${struggles.length?`<ul class="misslist" style="margin-top:8px">${struggles.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'<p class="muted" style="margin-top:6px">Nothing missed in the most recent rounds.</p>'}</div>
   <div class="row"><button class="btn" id="copy" type="button">Copy report as text</button><button class="btn ghost" id="hub" type="button">Back to shift board</button></div>
   <div class="card turnin"><h3>${IC.download} Turn in your evidence</h3><ol class="turnin-steps">
@@ -3849,17 +3878,20 @@ function ttSVG(){
 }
 function telomereGame(el,{word,clue,lives=6,onEnd}){
   word=word.toUpperCase();const guessed=new Set();let wrong=0,over=false;
-  el.innerHTML=`<div class="tt"><div class="lightbox tt-fig">${ttSVG()}<div class="tt-life" aria-label="Telomere length"></div></div><div class="tt-main"><div class="g-clue"><span class="kicker">Clue</span><p>${clue}</p></div><div class="tt-word"></div><p class="g-msg" aria-live="polite">Guess a letter. Each miss shortens the telomeres.</p>${kbHTML(false)}</div></div>`;
-  const wd=$('.tt-word',el),msg=$('.g-msg',el),life=$('.tt-life',el);
+  el.innerHTML=`<div class="tt"><div class="lightbox tt-fig">${ttSVG()}<div class="tt-life" aria-label="Telomere length"></div></div><div class="tt-main"><div class="g-clue"><span class="kicker">Clue</span><p>${clue}</p></div><div class="tt-word"></div><p class="tt-miss" hidden></p><p class="g-msg" aria-live="polite">Guess a letter. Each miss shortens the telomeres.</p>${kbHTML(false)}</div></div>`;
+  const wd=$('.tt-word',el),msg=$('.g-msg',el),life=$('.tt-life',el),missEl=$('.tt-miss',el),misses=[];
   const order=[2,5,1,4,0,3];
   const paint=()=>{wd.innerHTML=[...word].map(c=>c===' '?'<span class="tt-sp"></span>':`<span class="tt-l${guessed.has(c)?' on':''}">${guessed.has(c)||over?c:''}</span>`).join('');
     life.innerHTML=Array.from({length:lives},(_,i)=>`<i class="${i<lives-wrong?'on':''}"></i>`).join('')+`<span class="mono">${lives-wrong}/${lives}</span>`;
-    order.slice(0,wrong).forEach(k=>{const g=$(`.tt-cap[data-k="${k}"]`,el);g&&g.classList.add('gone')});$('.tt-svg',el).classList.toggle('frayed',wrong>=lives)};
+    order.slice(0,wrong).forEach(k=>{const g=$(`.tt-cap[data-k="${k}"]`,el);g&&g.classList.add('gone')});$('.tt-svg',el).classList.toggle('frayed',wrong>=lives);
+    missEl.hidden=!misses.length;missEl.innerHTML=`<span>Not in this word:</span> ${misses.map(c=>`<b>${c}</b>`).join(' ')}`};
   paint();
-  bindKeys(el,k=>{if(over||!/^[A-Z]$/.test(k)||guessed.has(k))return;guessed.add(k);
+  bindKeys(el,k=>{if(over||!/^[A-Z]$/.test(k))return;
+    if(guessed.has(k)){msg.textContent=word.includes(k)?`${k} is already filled in.`:`You already tried ${k}. It isn’t in this word, and trying it again won’t cost a life. Read the clue again: is it a different term that looks almost the same?`;return}
+    guessed.add(k);
     if(word.includes(k)){kbMark(el,k,'ok');msg.textContent=pick(['Yes!','Nice.','Good letter.','In there.']);
       if([...word].every(c=>c===' '||guessed.has(c))){over=true;paint();msg.innerHTML=`<b>Chromosome saved!</b> ${wrong?`${wrong} miss${wrong>1?'es':''}.`:'Perfect, no misses.'}`;el.querySelector('.tt').classList.add('won');onEnd&&onEnd({solved:true,wrong});return}}
-    else{wrong++;kbMark(el,k,'no');msg.textContent=wrong<lives?`No ${k}. The telomeres just got shorter.`:'';
+    else{wrong++;misses.push(k);kbMark(el,k,'no');msg.textContent=wrong<lives?`No ${k}. The telomeres just got shorter.`:'';
       if(wrong>=lives){over=true;paint();msg.innerHTML=`The telomeres ran out and the chromosome frayed. The term was <b>${word}</b>.`;onEnd&&onEnd({solved:false,wrong});return}}
     paint()});
 }
