@@ -1466,6 +1466,14 @@ kbd{font:600 .78rem var(--font-mono);border:1px solid var(--line);border-bottom-
 .cb .pill:not(.open):not(.earned),.cb .level.locked .lv-status{--lvm:var(--m-lock)}
 .cb .pill.earned::before{display:none}
 .cb .level.done .lv-status{--lvm:var(--m-check)}
+.nda-prog{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;margin-top:.5rem;font-size:.85rem}
+.nda-prog .mono{color:var(--muted);font-size:.75rem}
+.ndp{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .6rem;border-radius:999px;border:1.5px solid var(--line);background:var(--surface)}
+.ndp i{width:.8rem;height:.8rem;border-radius:50%;border:2px solid var(--muted)}
+.ndp .ic{width:1rem;height:1rem}
+.ndp.ok{border-color:var(--good);background:var(--good-soft);color:var(--ink)}
+.ndp.ok .ic{color:var(--good)}
+.ndp.opt{border-style:dashed}
 </style>
 </head>
 <body>
@@ -3112,8 +3120,10 @@ function ndAnim(el){
   const spermG=(cls,dir)=>`<g class="${cls}"><g transform="scale(${dir} 1)">${noMotion(`<path d="${t1}" fill="none" stroke="#7FB0D8" stroke-width="3" stroke-linecap="round"><animate attributeName="d" values="${t1};${t2};${t1}" dur=".7s" repeatCount="indefinite"/></path>`)}<rect x="24" y="-5" width="16" height="10" rx="5" fill="#A9CDEB" stroke="#7FB0D8" stroke-width="1.4"/><ellipse cx="0" cy="0" rx="30" ry="29" fill="#E2EFFA" stroke="#7FB0D8" stroke-width="2.4"/></g></g>`;
   const eggG=(cls,extra='')=>`<g class="${cls}"${extra}><circle r="44" fill="#FCE9F2" stroke="#D98BB0" stroke-width="3"/></g>`;
   el.innerHTML=`<div class="nda"><div class="nda-ctrls"><div class="nda-ctrl" role="group" aria-label="Where the mistake happens"><span class="mono">Mistake in:</span><button type="button" data-src="egg" aria-pressed="true">Egg</button><button type="button" data-src="sperm" aria-pressed="false">Sperm</button></div><div class="nda-ctrl" role="group" aria-label="Choose what happens"><button type="button" data-k="typ">Typical</button><button type="button" data-k="tri">Trisomy</button><button type="button" data-k="mono">Monosomy</button></div></div>
-   <div class="lightbox nda-stage"></div><p class="nda-cap" aria-live="polite"></p><p class="nd-note">${ND_NOTE}</p></div>`;
-  const stage=$('.nda-stage',el);cap=$('.nda-cap',el);
+   <div class="lightbox nda-stage"></div><p class="nda-cap" aria-live="polite"></p><div class="nda-prog" aria-live="polite"></div><p class="nd-note">${ND_NOTE}</p></div>`;
+  const stage=$('.nda-stage',el);cap=$('.nda-cap',el);const progEl=$('.nda-prog',el);
+  const prog=()=>{const it=(ok,t,opt)=>`<span class="ndp${ok?' ok':''}${opt?' opt':''}">${ok?IC.check:'<i aria-hidden="true"></i>'}${t}</span>`;
+    progEl.innerHTML=`<span class="mono">To continue, watch:</span>${it(seen.has('tri'),'Trisomy')}${it(seen.has('mono'),'Monosomy')}<span class="mono">Bonus:</span>${it(bySrc.has('sperm'),'A mistake in the sperm',true)}`};
   const draw=()=>{const E=src==='egg',own=E?'mat':'pat',oth=E?'pat':'mat';
     stage.innerHTML=`<svg viewBox="0 0 640 270" class="nda-svg" aria-hidden="true">
     <text x="110" y="22" text-anchor="middle" class="nda-t">${E?'In the ovary':'In the testis'}</text><text x="400" y="22" text-anchor="middle" class="nda-t">Fertilization</text>
@@ -3136,6 +3146,7 @@ function ndAnim(el){
     spot(['A','B'],110,135,0);
     if(E){eg(mate,700,135,1,1,0);mv(cs.S,700-W/2,135-H/2,0)}else{eg(mate,400,135,1.3,.25,0);mv(cs.S,400-W/2,135-H/2,0,.25)}
     svg.getBoundingClientRect()};
+  const credit=(k,nd)=>{seen.add(k);if(nd)bySrc.add(src);prog();if(seen.has('tri')&&seen.has('mono'))fin()};
   const run=k=>{reset();$$('.nda-ctrl [data-k]',el).forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
     const E=src==='egg',g=E?'egg':'sperm',nd=k!=='typ',chosen=k==='mono'?'bot':'top',gx=GX(),gs=GS();
     cap.innerHTML=`<b>1 ·</b> ${E?'An egg-making cell in the ovary':'A sperm-making cell in the testis'} holds a pair of chromosome 21.`;
@@ -3149,18 +3160,18 @@ function ndAnim(el){
       if(E){gam[chosen].classList.add('chosen');eg(gam[chosen],400,135,1.3,1);spot(inG,400,135);
         cap.innerHTML=`<b>3 ·</b> The egg with <b>${copies}</b> of chromosome 21 is the one that gets fertilized.`;
         at(1200,()=>{const ease='cubic-bezier(.45,0,.55,1)',tx=400+57+28;eg(mate,tx,135,1,1,1.5,ease);spot(['S'],tx,135,1.5,ease)});
-        at(2900,()=>{svg.classList.add('fert');mate.style.transition='opacity .6s';mate.style.opacity=0;spot([...inG,'S'],400,135);[...inG,'S'].forEach(x=>cs[x].classList.add('inz'));cap.innerHTML='<b>4 ·</b> The sperm fuses with the egg and adds its one copy.'})}
+        at(2900,()=>{svg.classList.add('fert');mate.style.transition='opacity .6s';mate.style.opacity=0;spot([...inG,'S'],400,135);[...inG,'S'].forEach(x=>cs[x].classList.add('inz'));cap.innerHTML='<b>4 ·</b> The sperm fuses with the egg and adds its one copy.';credit(k,nd)})}
       else{mate.classList.add('chosen');eg(mate,400,135,1.3,1);mv(cs.S,400-W/2,135-H/2,.6,1);
         cap.innerHTML=`<b>3 ·</b> The sperm with <b>${copies}</b> of chromosome 21 is the one that reaches the egg.`;
         at(400,()=>{const ease='cubic-bezier(.45,0,.55,1)',tx=400-57-31;eg(gam[chosen],tx,135,gs,1,1.6,ease);spot(inG,tx,135,1.6,ease)});
         at(2300,()=>{svg.classList.add('fert');gam[chosen].style.transition='opacity .6s';gam[chosen].style.opacity=0;spot(['S',...inG],400,135);['S',...inG].forEach(x=>cs[x].classList.add('inz'));
-          cap.innerHTML=`<b>4 ·</b> The sperm fuses with the egg. The egg adds its one copy${n?'':', and the sperm adds none'}.`})}
+          cap.innerHTML=`<b>4 ·</b> The sperm fuses with the egg. The egg adds its one copy${n?'':', and the sperm adds none'}.`;credit(k,nd)})}
       at(E?4100:3500,()=>{svg.classList.add('done');const z=n+1;zl.textContent={2:'Zygote · 2 copies · typical (46)',3:'Zygote · 3 copies · trisomy 21 (47)',1:'Zygote · 1 copy · monosomy 21 (45)'}[z];
         cap.innerHTML={2:'<b>Result:</b> a zygote with two copies, one from each parent. Typical.',3:`<b>Result:</b> a zygote with <b>three</b> copies of chromosome 21. That’s <b>trisomy 21</b>, the cause of Down syndrome. Here the extra copy came from the ${g}.`,1:`<b>Result:</b> a zygote with only <b>one</b> copy of chromosome 21. That’s <b>monosomy 21</b>, which is not compatible with life. Here the missing copy is the one the ${g} should have brought.`}[z];
-        seen.add(k);if(nd)bySrc.add(src);if(seen.has('tri')&&seen.has('mono')&&bySrc.size===2)fin()})})};
+        credit(k,nd)})})};
   $$('.nda-ctrl [data-k]',el).forEach(b=>b.onclick=()=>run(b.dataset.k));
   $$('.nda-ctrl [data-src]',el).forEach(b=>b.onclick=()=>{src=b.dataset.src;$$('.nda-ctrl [data-src]',el).forEach(x=>x.setAttribute('aria-pressed',x===b));$$('.nda-ctrl [data-k]',el).forEach(x=>x.setAttribute('aria-pressed','false'));reset();cap.textContent=`Now the mistake happens while the ${src} is made. Pick an outcome.`});
-  reset();cap.textContent='Pick where the mistake happens, then pick an outcome to watch.';onCleanup(()=>timers.forEach(clearTimeout));
+  reset();prog();cap.textContent='Pick where the mistake happens, then pick an outcome to watch.';onCleanup(()=>timers.forEach(clearTimeout));
 }
 /* ---------- lessons ---------- */
 function cfu(el,it){const f=task(el);const o=shuffle(it.options.map((x,i)=>({...x,i})));renderMCQ(el,{...it,options:o,ans:o.findIndex(x=>x.i===it.ans)},()=>{},{noNext:true,onAnswer:f})}
@@ -3387,7 +3398,7 @@ const LEARN={
     {html:sexPairHTML(['9','9']),opts:['Autosomes','Sex chromosomes'],ans:0,why:'This is pair 9. Any pair from 1 to 22 is an autosome pair.'},
     {html:sexPairHTML(['X','X','Y']),opts:['Male','Female'],ans:0,why:'Two X chromosomes, but there’s still a Y, and any Y means male. You’ll see this pattern again in Level 3.'}]))}},
  {title:'Too many, too few',html:()=>SEC('Too many, too few',`<p>When an egg or sperm forms, each pair is supposed to split. Sometimes a pair sticks together, and the baby ends up with too many or too few copies. That’s <b>aneuploidy</b>.</p>${ndFigure()}${ACT('Quick check','',`<div id="ac0"></div>`)}`,{note:'aneu'})
-  +SEC('Watch it happen',`<p class="small muted">The mistake happens <i>before</i> fertilization, while an egg or a sperm is being made. It can happen in either parent.</p>${ACT('Watch','Play Trisomy and Monosomy, and try the mistake in both the egg and the sperm.',`<div id="nda"></div>`)}`)
+  +SEC('Watch it happen',`<p class="small muted">The mistake happens <i>before</i> fertilization, while an egg or a sperm is being made. It can happen in either parent.</p>${ACT('Watch','Play Trisomy and Monosomy all the way to the end. Then switch “Mistake in” to Sperm to see it happen in the other parent.',`<div id="nda"></div>`)}`)
   +SEC('Try it yourself',`<p><b>Trisomy</b> means one extra copy. <b>Monosomy</b> means one missing.</p>${ACT('Tap','Remove a copy, then add copies, and read what changes.',`<div class="aneu"><div class="lightbox aneu-box"><div class="slot" id="a21"></div></div><div class="aneu-read"><div class="count" id="aCount"></div><p id="aLabel"></p><div class="row"><button class="btn ghost" id="minus" type="button">− Remove a copy</button><button class="btn ghost" id="plus" type="button">+ Add a copy</button></div></div></div>`)}${ACT('Quick check','',`<div id="c1"></div>`)}`),
   bind:root=>{ndFigureBind($('.nd',root));{const sp=R()<.5;cfu($('#ac0',root),{q:sp?'A sperm ends up with two copies of chromosome 21, and a typical egg adds one. How many copies does the zygote have?':'An egg ends up with two copies of chromosome 21, and a typical sperm adds one. How many copies does the zygote have?',options:[{text:'3: trisomy'},{text:'2: typical'},{text:'1: monosomy'}],ans:0,why:'2 + 1 = 3 copies. One extra copy is a trisomy, whichever parent it came from.'})}
    ndAnim($('#nda',root));let n=2;const L={1:['Monosomy 21','One copy is missing. Total: 45 chromosomes. Missing an autosome like this is not compatible with life.'],2:['Typical','One copy from each parent. Total: 46 chromosomes.'],3:['Trisomy 21','An extra copy. Total: 47 chromosomes. This is the karyotype of Down syndrome.']};
