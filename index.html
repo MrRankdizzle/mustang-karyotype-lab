@@ -2119,7 +2119,7 @@ function openSettings(){
 }
 /* Teacher tools: a teacher code (only its SHA-256 hash is stored here) unlocks a way past a stuck lesson part or
    Prove It item. Every use is logged in S.teacher and printed on the credential report. */
-const TEACH_HASH='62ae7f12aad18fd23f4a18bb0330a6b4525e1563719b21f0cf30002bbc687e85';
+const TEACH_HASH='898eea995492759dc8f76e93ca809fbd82145a67548e1d253f9b9414e8d494ce';
 let teachOK=false;
 async function teachCheck(code){const t=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!t)return false;
   try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===TEACH_HASH}catch(e){return false}}
